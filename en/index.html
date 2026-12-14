@@ -158,7 +158,7 @@ function build(D){
       info.update(v?`<b>${esc(p.nome)}</b> (${esc(p.prov)})<br>IPC Phase ${v[o]}<br>${fmt(v[o+1])} people in Phase 3 or worse (${v[o+2]}%)`:`<b>${esc(p.nome)}</b><br>not in the IPC summary`);}});
   map.on('mouseout',()=>info.update(null));
   groups.prov=L.geoJSON(D.province,{style:{color:'#B9B0A0',weight:0.8,fill:false},onEachFeature:(f,l)=>l.bindTooltip('Province: '+esc(f.properties.nome),{sticky:true})});
-  groups.mt=L.geoJSON(D.mt,{renderer:R,style:{color:'#7B5EA7',weight:0.9,opacity:0.95},onEachFeature:(f,l)=>l.bindTooltip('Medium voltage · '+esc(f.properties.kv)+' kV',{sticky:true})});
+  groups.mt=L.geoJSON(D.mt,{renderer:R,interactive:false,style:{color:'#7B5EA7',weight:0.9,opacity:0.95}});
   groups.at=L.geoJSON(D.at,{renderer:R,style:{color:INK,weight:2.2},onEachFeature:(f,l)=>l.bindTooltip('High voltage'+(f.properties.kv?' · '+esc(f.properties.kv)+' kV':' (voltage not given in the file)'),{sticky:true})});
   const mk=(filter)=>{
     const pic=L.layerGroup(),ins=L.layerGroup();
