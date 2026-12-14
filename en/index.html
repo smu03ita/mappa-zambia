@@ -15,6 +15,7 @@
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
+<script defer src="https://cloud.umami.is/script.js" data-website-id="3c1616e6-8d76-4347-9800-f254351faf97" data-domains="smu03ita.github.io"></script>
 </head>
 <body>
 <style>
@@ -211,6 +212,15 @@ function build(D){
   map.on('zoomend',()=>{sync();const f=zf();cur.pic.eachLayer(l=>l.setRadius(l.b*f));cur.ins.eachLayer(l=>l.setRadius(rad(l.p)));});
 }
 }
+</script>
+<script>
+/* Statistiche Umami: si attivano solo quando lo script Umami è nella pagina */
+(function(){const T=(n,d)=>{try{window.umami&&umami.track(n,d)}catch(e){}};
+document.addEventListener('change',e=>{const el=e.target;if(!el.id)return;
+ if(el.type==='checkbox')T('livello',{livello:el.id,acceso:el.checked});
+ else if(el.tagName==='SELECT')T(el.id==='tema'?'colora-aree':'filtro',{valore:el.value||'nessuno'});});
+document.addEventListener('click',e=>{const a=e.target.closest('nav.lang a,#b-ins');if(!a)return;
+ T(a.id==='b-ins'?'nascondi-insediamenti':'lingua',{testo:a.textContent.trim()});});})();
 </script>
 </body>
 </html>
