@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#F3EFE6,#13191a);--land:light-dark(#FBF8F2,#1d2526);--ink:light-dark(#15201E,#ECE7DC);--mut:light-dark(#5A6662,#9FAAA6);--line:light-dark(#d8d0bf,#2f3a3b);--wa:#1F5F80;--cu:#B5481A;--yel:#F2C200;--gr:#2E9E4F}
+:root{color-scheme:light;--bg:light-dark(#F3EFE6,#13191a);--land:light-dark(#FBF8F2,#1d2526);--ink:light-dark(#15201E,#ECE7DC);--mut:light-dark(#5A6662,#9FAAA6);--line:light-dark(#d8d0bf,#2f3a3b);--wa:#1F5F80;--cu:#B5481A;--yel:#F2C200;--gr:#2E9E4F}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
@@ -110,7 +110,7 @@ fetch('../dati-en.json').then(r=>{
 }).then(t=>build(JSON.parse(t))).catch(e=>{stato.textContent='The data could not be loaded.'});
 function build(D){
   stato.textContent='';
-  const land=css('--land')||'#FBF8F2';
+  const land='#FBF8F2';
   groups.pae=L.layerGroup();
   L.geoJSON(D.paesi,{pane:'terra',style:{color:'#B9B0A0',weight:0.8,fillColor:'#E4DED2',fillOpacity:1},interactive:false}).addTo(groups.pae);
   const lp={'DR Congo':[-9.2,25.0],'Tanzania':[-8.3,33.6],'Malawi':[-12.6,33.95],'Mozambique':[-15.6,33.6],'Zimbabwe':[-18.9,29.8],'Botswana':[-19.6,24.3],'Namibia':[-18.3,21.0],'Angola':[-13.0,20.3]};
