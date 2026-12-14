@@ -16,9 +16,10 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-u
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 <script>/* #escludimi: non contare questo dispositivo; #includimi: torna a contarlo */
-function umamiHash(){try{if(location.hash==='#escludimi'){localStorage.setItem('umami.disabled','1');alert('Fatto: questo browser è escluso dalle statistiche.');}
-else if(location.hash==='#includimi'){localStorage.removeItem('umami.disabled');alert('Questo browser verrà di nuovo contato.');}
-else if(location.hash==='#statistiche'){alert(localStorage.getItem('umami.disabled')?'Questo browser è escluso dalle statistiche.':'Questo browser viene contato.');}}catch(e){}}
+function avviso(t){const go=()=>{let d=document.getElementById('avviso-stat');if(!d){d=document.createElement('div');d.id='avviso-stat';d.style.cssText='position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:9999;background:#15201E;color:#fff;padding:12px 18px;border-radius:8px;font:16px/1.4 system-ui,sans-serif;box-shadow:0 2px 10px rgba(0,0,0,.35);max-width:90vw;text-align:center';document.body.appendChild(d);}d.textContent=t;clearTimeout(d._t);d._t=setTimeout(()=>d.remove(),8000);};document.body?go():addEventListener('DOMContentLoaded',go);}
+function umamiHash(){try{if(location.hash==='#escludimi'){localStorage.setItem('umami.disabled','1');avviso('Fatto: questo browser è escluso dalle statistiche.');}
+else if(location.hash==='#includimi'){localStorage.removeItem('umami.disabled');avviso('Questo browser verrà di nuovo contato.');}
+else if(location.hash==='#statistiche'){avviso(localStorage.getItem('umami.disabled')?'Questo browser è escluso dalle statistiche.':'Questo browser viene contato.');}}catch(e){}}
 umamiHash();addEventListener('hashchange',umamiHash);</script>
 <script defer src="https://cloud.umami.is/script.js" data-website-id="3c1616e6-8d76-4347-9800-f254351faf97" data-domains="smu03ita.github.io"></script>
 </head>
