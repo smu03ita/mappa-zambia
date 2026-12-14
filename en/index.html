@@ -53,7 +53,7 @@ select{font:inherit;font-size:16px;padding:6px;border-radius:4px;border:1px soli
 <div id="map" role="region" aria-label="Interactive map of Zambia"></div>
 <aside>
 <h2>Colour areas by</h2>
-<select id="tema"><option value="">no colour</option><option value="pov">poverty by province (2022)</option><option value="zes">load-shedding hours by ZESCO region (2025)</option><option value="ipc1">food insecurity, Apr–Sep 2026 (IPC)</option><option value="ipc2">food insecurity, Oct 2026–Mar 2027 (IPC, projection)</option></select>
+<select id="tema"><option value="">no colour</option><option value="pov">poverty by province (2022)</option><option value="zes">load-shedding hours by ZESCO region (2025)</option><option value="ipc1">food insecurity, Apr–Sep 2026 (IPC)</option><option value="ipc2">food insecurity, Oct 2026–Mar 2027 (IPC, projection)</option><option value="r24f">rainfall, February 2024 (% of average)</option><option value="r2023">rainfall, 2023/24 season (% of average)</option><option value="r2024">rainfall, 2024/25 season (% of average)</option><option value="r2025">rainfall, 2025/26 season (% of average)</option></select>
 <div id="leg" class="note" style="margin-top:8px"></div>
 <h2>Settlements</h2>
 <button id="b-ins" type="button" style="font:inherit;font-size:15px;min-height:40px;padding:6px 12px;border:1px solid var(--ink);background:var(--land);color:var(--ink);border-radius:4px;cursor:pointer;margin-bottom:6px">Hide all settlements</button>
@@ -83,7 +83,7 @@ select{font:inherit;font-size:16px;padding:6px;border-radius:4px;border:1px soli
 <label class="t"><input type="checkbox" id="l-prov" checked>Province boundaries</label>
 <label class="t"><input type="checkbox" id="l-cit" checked>City names</label>
 <p class="note"><b>How we estimate population.</b> For each settlement detected by GRID3 on 2024 satellite imagery we add up the GHS-POP 2025 population grid (100 m cells) falling inside its outline. It is an estimate: it can be far off for small villages, and it counts cities as an "urban area", larger than the municipality. Names come from GeoNames and are taken from the nearest named place: they are indicative, and many settlements have none.</p>
-<p class="note">Blue: within 1 km of the grid; red: farther away. Near the grid does not mean connected.<br><br>Sources: settlements GRID3/CIESIN 2024; population GHSL 2025 (JRC); grid ZESCO via World Bank, energydata.info (2022 files); power plants Global Energy Monitor, September 2026; mini-grids: REA 2024 and University of Strathclyde 2025 (19 known operating sites; about 40–60 operate in Zambia, the others have no public location); boundaries OCHA/HDX. Rivers: HydroRIVERS (WWF); lakes: HydroLAKES (WWF); mines and plants: USGS, Compilation of Geospatial Data for the Mineral Industries of Africa (2021, 2017 data). Countries: Natural Earth. Poverty: ZamStats, LCMS 2022. Load shedding: ERB, Energy Sector Report 2025, app. 22 (ZESCO regions matched to provinces approximately). Food insecurity: IPC Zambia, April 2026–March 2027. Our own processing.</p>
+<p class="note">Blue: within 1 km of the grid; red: farther away. Near the grid does not mean connected.<br><br>Sources: settlements GRID3/CIESIN 2024; population GHSL 2025 (JRC); grid ZESCO via World Bank, energydata.info (2022 files); power plants Global Energy Monitor, September 2026; mini-grids: REA 2024 and University of Strathclyde 2025 (19 known operating sites; about 40–60 operate in Zambia, the others have no public location); boundaries OCHA/HDX. Rivers: HydroRIVERS (WWF); lakes: HydroLAKES (WWF); mines and plants: USGS, Compilation of Geospatial Data for the Mineral Industries of Africa (2021, 2017 data). Countries: Natural Earth. Poverty: ZamStats, LCMS 2022. Load shedding: ERB, Energy Sector Report 2025, app. 22 (ZESCO regions matched to provinces approximately). Food insecurity: IPC Zambia, April 2026–March 2027. Rainfall: CHIRPS v2 aggregated by province by WFP (HDX), 1989–2018 reference average. Our own processing.</p>
 </aside>
 </main>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
@@ -132,6 +132,13 @@ function build(D){
     ipc1:{lay:()=>dist(0),o:0,leg:'April–September 2026: 698,000 people in Phase 3 or worse.',items:[[ipcC[1],'1 · minima'],[ipcC[2],'2 · sotto stress'],[ipcC[3],'3 · crisi'],[ipcC[4],'4 · emergenza'],['#bbb','distretto non nel riepilogo']]},
     ipc2:{lay:()=>dist(3),o:3,leg:'Projection October 2026–March 2027 (lean season): 1.25 million people in Phase 3 or worse, 28 districts in crisis.',items:[[ipcC[1],'1 · minima'],[ipcC[2],'2 · sotto stress'],[ipcC[3],'3 · crisi'],[ipcC[4],'4 · emergenza'],['#bbb','distretto non nel riepilogo']]}
   };
+  const rc=['#8C510A','#D8A15A','#F0D9A8','#E9E6DD','#9CCBE6','#3B8FC2'];
+  const rcl=v=>v<50?0:v<70?1:v<85?2:v<=115?3:v<=130?4:5;
+  const rItems=["below 50%", "50–70%", "70–85%", "85–115% (normal)", "115–130%", "above 130%"].map((l,i)=>[rc[i],l]);
+  const SEAS={"2023": "2023/24", "2024": "2024/25", "2025": "2025/26"};
+  const rTip=(k,p)=>{const r=p.rain;if(k==='r24f')return `<b>${esc(p.nome)}</b><br>February 2024 rainfall: ${r.feb24}% of average`;const y=k.slice(1),v=r[y];return `<b>${esc(p.nome)}</b><br>${SEAS[y]} season: ${fmt(v[1])} mm of rain<br>average: ${fmt(v[2])} mm (${v[0]}%)`;};
+  const rLay=k=>()=>L.geoJSON(D.province,{pane:'tema',style:f=>{const r=f.properties.rain,v=k==='r24f'?r.feb24:r[k.slice(1)][0];return {color:'#8a7f6e',weight:1,fillOpacity:0.85,fillColor:rc[rcl(v)]}},onEachFeature:(f,l)=>l.bindTooltip(rTip(k,f.properties),{sticky:true})});
+  for(const k of ['r24f','r2023','r2024','r2025'])tema[k]={src:'prov',rain:true,lay:rLay(k),leg:k==='r24f'?"February 2024 rainfall as % of the 1989–2018 average: the driest month of the El Niño drought, at the height of the rainy season. CHIRPS satellite data (WFP), by province.":"Rainfall in the {s} season (October–April) as % of the 1989–2018 average. CHIRPS satellite data (WFP), by province.".replace('{s}',SEAS[k.slice(1)]),items:rItems};
   function dist(o){return L.geoJSON(D.distretti,{pane:'tema',style:f=>{const v=f.properties.ipc;return {color:'#8a7f6e',weight:0.6,fillOpacity:v?0.85:0.35,fillColor:v?ipcC[v[o]]:'#bbb'}},onEachFeature:(f,l)=>{const p=f.properties,v=p.ipc;l.bindTooltip(v?`<b>${esc(p.nome)}</b> (${esc(p.prov)})<br>IPC Phase ${v[o]}<br>${fmt(v[o+1])} people in Phase 3 or worse (${v[o+2]}%)`:`<b>${esc(p.nome)}</b><br>not in the IPC summary`,{sticky:true})}})}
   let temaL=null;
   let temaK='';
@@ -146,7 +153,7 @@ function build(D){
   info.addTo(map);
   map.on('mousemove',e=>{const t=tema[temaK];if(!t){return}const pt=[e.latlng.lng,e.latlng.lat];
     if(t.src==='prov'){const f=D.province.features.find(f=>inFeat(pt,f.geometry));if(!f){info.update(null);return}const p=f.properties;
-      info.update(temaK==='pov'?`<b>${esc(p.nome)}</b><br>poor: ${esc(p.pov)}% (2022)`:(p.zes==null?`<b>${esc(p.nome)}</b><br>ZESCO region not reported by ERB`:`<b>${esc(p.nome)}</b><br>${fmt(p.zes)} million customer-hours lost in 2025<br>ZESCO regions: ${esc(p.zreg)}`));}
+      if(t.rain){info.update(rTip(temaK,p));return}info.update(temaK==='pov'?`<b>${esc(p.nome)}</b><br>poor: ${esc(p.pov)}% (2022)`:(p.zes==null?`<b>${esc(p.nome)}</b><br>ZESCO region not reported by ERB`:`<b>${esc(p.nome)}</b><br>${fmt(p.zes)} million customer-hours lost in 2025<br>ZESCO regions: ${esc(p.zreg)}`));}
     else{const f=D.distretti.features.find(f=>inFeat(pt,f.geometry));if(!f){info.update(null);return}const p=f.properties,v=p.ipc,o=t.o;
       info.update(v?`<b>${esc(p.nome)}</b> (${esc(p.prov)})<br>IPC Phase ${v[o]}<br>${fmt(v[o+1])} people in Phase 3 or worse (${v[o+2]}%)`:`<b>${esc(p.nome)}</b><br>not in the IPC summary`);}});
   map.on('mouseout',()=>info.update(null));
