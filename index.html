@@ -182,8 +182,8 @@ function build(D){
   const fonte={solare:'solare',idro:'idroelettrica',carbone:'a carbone',eolico:'eolica',altro:'a biomassa o olio combustibile'};
   for(const k in stc){groups['c-'+k]=L.layerGroup();}
   for(const [x,y,n,st,src,mw,yr] of D.centrali){
-    if(!stc[st])continue;const [f,e,lab]=stc[st];
-    L.circleMarker([y,x],{renderer:R,radius:4+Math.sqrt(mw)/4,color:e,weight:2,fillColor:f,fillOpacity:f==='transparent'?0:0.9})
+    if(!stc[st])continue;const [f,e,lab]=stc[st];const z=Math.round(8+Math.sqrt(mw)/2);
+    L.marker([y,x],{icon:L.divIcon({className:'',html:`<div style="width:${z}px;height:${z}px;box-sizing:border-box;background:${f==='transparent'?'rgba(255,255,255,.6)':f};border:2px solid ${e};opacity:.92"></div>`,iconSize:[z,z],iconAnchor:[z/2,z/2]})})
      .bindTooltip(`<b>${esc(n)}</b><br>centrale ${esc(fonte[src]||src)}, ${esc(lab)}<br>${fmt(mw)} MW${yr?' · anno '+esc(yr):''}`).addTo(groups['c-'+st]);
   }
   const mkI=(tipo)=>L.layerGroup(D.miniere.filter(m=>m[3]===tipo).map(([x,y,n,t,c,st,op,cap])=>{
