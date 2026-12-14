@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Zambia: chi vive vicino alla rete elettrica</title>
+<meta name="claude:search" content="Mappa interattiva dello Zambia con insediamenti per numero di abitanti, rete elettrica ad alta e media tensione, collegamenti con i paesi vicini, centrali elettriche e mini-reti. Passando il mouse su ogni elemento si leggono i dettagli; i livelli si accendono e spengono da un pannello laterale. Simile a un atlante o a un GIS web.">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#F3EFE6,#13191a);--land:light-dark(#FBF8F2,#1d2526);--ink:light-dark(#15201E,#ECE7DC);--mut:light-dark(#5A6662,#9FAAA6);--line:light-dark(#d8d0bf,#2f3a3b);--wa:#1F5F80;--cu:#B5481A;--yel:#F2C200;--gr:#2E9E4F}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{padding:20px 20px 8px;max-width:1400px;margin:auto}
+h1{font-size:clamp(24px,3.4vw,38px);line-height:1.08;margin:0 0 6px}
+header p{margin:0;color:var(--mut);max-width:70ch}
+main{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:16px;max-width:1400px;margin:auto;padding:12px 20px 24px}
+@media(max-width:860px){main{grid-template-columns:minmax(0,1fr)}}
+#map{height:min(78vh,820px);min-height:420px;border:1px solid var(--line);border-radius:6px;background:var(--bg)}
+aside{font-size:14px}
+aside h2{font-size:15px;margin:14px 0 6px}
+label.t{display:flex;align-items:center;gap:8px;min-height:32px;cursor:pointer}
+label.t input{width:18px;height:18px;accent-color:var(--wa)}
+.sw{display:inline-block;flex:none}
+.dot{width:12px;height:12px;border-radius:50%}
+.sq{width:12px;height:12px}
+.ln{width:22px;height:3px}
+select{font:inherit;font-size:16px;padding:6px;border-radius:4px;border:1px solid var(--line);background:var(--land);color:var(--ink);width:100%}
+.note{color:var(--mut);font-size:13px;margin-top:14px}
+.leaflet-container{background:var(--bg);font:inherit}
+.leaflet-tooltip{font:13px/1.4 Inter,system-ui,sans-serif;color:#15201E}
+.lbl{background:none;border:0;box-shadow:none;font-weight:600;color:var(--ink);text-shadow:0 0 3px var(--bg),0 0 3px var(--bg)}
+.lbl::before{display:none}
+.pae{font-size:12px;letter-spacing:1px;color:#8a7f6e;font-weight:600}
+#stato{color:var(--mut);font-size:13px}
+</style>
+<header>
+<h1>Nelle città quasi tutti vivono accanto alla rete, nei villaggi sotto i 100 abitanti uno su sette</h1>
+<p>Passa il mouse su un elemento per leggerne i dati. Accendi e spegni i livelli dal pannello. <a href="en/" style="color:var(--wa)">English version</a> <span id="stato">Caricamento dei dati…</span></p>
+</header>
+<main>
+<div id="map" role="region" aria-label="Mappa interattiva dello Zambia"></div>
+<aside>
+<h2>Colora le aree per</h2>
+<select id="tema"><option value="">nessun colore</option><option value="pov">povertà per provincia (2022)</option><option value="zes">ore di razionamento per regione ZESCO (2025)</option><option value="ipc1">insicurezza alimentare, apr–set 2026 (IPC)</option><option value="ipc2">insicurezza alimentare, ott 2026–mar 2027 (IPC, previsione)</option></select>
+<div id="leg" class="note" style="margin-top:8px"></div>
+<h2>Insediamenti</h2>
+<button id="b-ins" type="button" style="font:inherit;font-size:15px;min-height:40px;padding:6px 12px;border:1px solid var(--ink);background:var(--land);color:var(--ink);border-radius:4px;cursor:pointer;margin-bottom:6px">Nascondi tutti gli insediamenti</button>
+<label class="t"><input type="checkbox" id="l-ins" checked>Oltre 100 abitanti <span class="sw dot" style="background:var(--wa)"></span><span class="sw dot" style="background:var(--cu)"></span></label>
+<label class="t"><input type="checkbox" id="l-pic" checked>Villaggi fino a 100 abitanti (zone di 10 km)</label>
+<label class="t"><input type="checkbox" id="l-cap" checked><span class="sw sq" style="background:var(--wa)"></span>Capitale (Lusaka)</label>
+<label for="f-rete" style="display:block;margin-top:6px">Mostra</label>
+<select id="f-rete"><option value="tutti">tutti gli insediamenti</option><option value="1">solo a meno di 1 km dalla rete</option><option value="0">solo più lontani di 1 km</option></select>
+<h2>Rete elettrica</h2>
+<label class="t"><input type="checkbox" id="l-at" checked><span class="sw ln" style="background:var(--ink)"></span>Alta tensione</label>
+<label class="t"><input type="checkbox" id="l-mt" checked><span class="sw ln" style="background:#7B5EA7;height:2px"></span>Media tensione</label>
+<label class="t"><input type="checkbox" id="l-est" checked><b style="color:var(--yel);-webkit-text-stroke:0.6px var(--ink);font-size:20px">=</b>Collegamenti con altri paesi</label>
+<p class="note" style="margin:0 0 4px 26px">giallo: attivo · arancione: in costruzione o in progetto</p>
+<label class="t"><input type="checkbox" id="l-mg"><span class="sw dot" style="background:var(--gr)"></span>Mini-reti in funzione note (19)</label>
+<h2>Miniere e industrie</h2>
+<label class="t"><input type="checkbox" id="l-min"><svg class="sw" width="14" height="14" viewBox="0 0 14 14"><path d="M7 1 L13 13 L1 13Z" fill="#6B4226" stroke="#fff"/></svg>Miniere e cave</label>
+<label class="t"><input type="checkbox" id="l-ind"><svg class="sw" width="14" height="14" viewBox="0 0 14 14"><rect x="1.5" y="1.5" width="11" height="11" fill="#4A4A4A" stroke="#fff"/></svg>Fonderie, raffinerie e cementifici</label>
+<p class="note" style="margin:0 0 4px 26px">Dati USGS sul 2017: le miniere aperte dopo possono mancare.</p>
+<h2>Centrali elettriche</h2>
+<label class="t"><input type="checkbox" id="c-operating"><span class="sw sq" style="background:#15201E"></span>In funzione</label>
+<label class="t"><input type="checkbox" id="c-construction"><span class="sw sq" style="background:#C0392B"></span>In costruzione</label>
+<label class="t"><input type="checkbox" id="c-pre-construction"><span class="sw sq" style="background:#1F5F80"></span>In preparazione</label>
+<label class="t"><input type="checkbox" id="c-announced"><span class="sw sq" style="border:2px solid #C9A227"></span>Solo annunciate</label>
+<h2>Riferimenti</h2>
+<label class="t"><input type="checkbox" id="l-fiu" checked><span class="sw ln" style="background:#3B8FC2"></span>Fiumi principali (Zambesi più spesso)</label>
+<label class="t"><input type="checkbox" id="l-pae" checked>Paesi vicini</label>
+<label class="t"><input type="checkbox" id="l-prov" checked>Confini delle province</label>
+<label class="t"><input type="checkbox" id="l-cit" checked>Nomi delle città</label>
+<p class="note"><b>Come stimiamo gli abitanti.</b> Per ogni insediamento riconosciuto da GRID3 sulle immagini satellitari del 2024 sommiamo la popolazione della griglia GHS-POP 2025 (celle di 100 m) che cade nel suo perimetro. È una stima: può sbagliare di molto nei villaggi piccoli e conta le città come «area urbana», più grande del comune. I nomi vengono da GeoNames e sono assegnati al luogo con nome più vicino: sono indicativi, e molti insediamenti non ne hanno.</p>
+<p class="note">Blu: a meno di 1 km dalla rete; rosso: più lontano. Vicino alla rete non vuol dire allacciato.<br><br>Fonti: insediamenti GRID3/CIESIN 2024; abitanti GHSL 2025 (JRC); rete ZESCO via Banca Mondiale, energydata.info (file 2022); centrali Global Energy Monitor, settembre 2026; mini-reti: REA 2024 e Università di Strathclyde 2025 (19 impianti in funzione noti; in Zambia ne funzionano circa 40–60, gli altri non hanno una posizione pubblica); confini OCHA/HDX. Fiumi: HydroRIVERS (WWF); laghi: HydroLAKES (WWF); miniere e impianti: USGS, Compilation of Geospatial Data for the Mineral Industries of Africa (2021, dati 2017). Paesi: Natural Earth. Povertà: ZamStats, LCMS 2022. Razionamento: ERB, Energy Sector Report 2025, app. 22 (regioni ZESCO assegnate alle province in modo approssimato). Insicurezza alimentare: IPC Zambia, aprile 2026–marzo 2027. Elaborazione nostra.</p>
+</aside>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=n=>Number(n).toLocaleString('it-IT');
+const css=v=>getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+const map=L.map('map',{preferCanvas:true,zoomSnap:0.25,attributionControl:false}).setView([-13.3,27.8],6);
+L.control.scale({imperial:false}).addTo(map);
+map.createPane('terra').style.zIndex=250;map.createPane('tema').style.zIndex=300;
+const R=L.canvas({padding:0.3});
+const WA='#1F5F80',CU='#B5481A',INK='#15201E';
+const cls=[[100,250,0.9],[250,1000,1.2],[1000,10000,1.8],[10000,50000,2.8],[50000,100000,4],[100000,500000,5.5],[500000,1e9,7.5]];
+const zf=()=>Math.min(4,Math.max(0.8,Math.pow(1.6,map.getZoom()-6)));
+const rad=p=>{for(const c of cls)if(p<=c[1])return c[2]*zf();return 7.5*zf()};
+const groups={};
+const stato=$('stato');
+fetch('dati.json').then(r=>{
+  const total=+r.headers.get('Content-Length')||0;const rd=r.body.getReader();let got=0;const parts=[];
+  const pump=()=>rd.read().then(({done,value})=>{if(done)return new Blob(parts).text();parts.push(value);got+=value.length;stato.textContent='Caricamento dei dati… '+(got/1e6).toFixed(1)+' MB'+(total?' su '+(total/1e6).toFixed(1):'');return pump()});
+  return pump();
+}).then(t=>build(JSON.parse(t))).catch(e=>{stato.textContent='Non è stato possibile caricare i dati.'});
+function build(D){
+  stato.textContent='';
+  const land=css('--land')||'#FBF8F2';
+  groups.pae=L.layerGroup();
+  L.geoJSON(D.paesi,{pane:'terra',style:{color:'#B9B0A0',weight:0.8,fillColor:'#E4DED2',fillOpacity:1},interactive:false}).addTo(groups.pae);
+  const lp={'RD Congo':[-9.2,25.0],'Tanzania':[-8.3,33.6],'Malawi':[-12.6,33.95],'Mozambico':[-15.6,33.6],'Zimbabwe':[-18.9,29.8],'Botswana':[-19.6,24.3],'Namibia':[-18.3,21.0],'Angola':[-13.0,20.3]};
+  for(const n in lp)L.marker(lp[n],{icon:L.divIcon({className:'',iconSize:[0,0]}),interactive:false}).bindTooltip(n.toUpperCase(),{permanent:true,direction:'center',className:'lbl pae'}).addTo(groups.pae);
+  groups.pae.addTo(map);
+  L.geoJSON(D.confine,{pane:'terra',style:{color:INK,weight:1.4,fillColor:land,fillOpacity:1},interactive:false}).addTo(map);
+  map.fitBounds(L.geoJSON(D.confine).getBounds(),{padding:[10,10]});
+  const lagoIt={'Lake Kariba':'Lago Kariba','Lake Bangweulu':'Lago Bangweulu','Lac Moeru':'Lago Mweru','Lake Tanganyika':'Lago Tanganica','Lake Malawi':'Lago Malawi','Lago de Cahora Bassa':'Lago di Cahora Bassa'};
+  const laghi=L.geoJSON(D.laghi,{style:{color:'#3B8FC2',weight:0.8,fillColor:'#9CCBE6',fillOpacity:1},onEachFeature:(f,l)=>l.bindTooltip(esc(lagoIt[f.properties.FeatureNam]||f.properties.FeatureNam),{sticky:true})});
+  groups.fiu=L.geoJSON(D.fiumi,{style:f=>({color:'#3B8FC2',weight:f.properties.nome==='Zambesi'?3.2:(f.properties.g===3?2:f.properties.g===2?1.4:0.8),opacity:0.9}),onEachFeature:(f,l)=>{if(f.properties.nome)l.bindTooltip('Fiume '+esc(f.properties.nome),{sticky:true})}});
+  laghi.addTo(groups.fiu);
+  const pc=['#F6E3D3','#EBB993','#D98A57','#B5481A','#7A2E0E'];
+  const ipcC={1:'#CDFACD',2:'#FAE61E',3:'#E67800',4:'#C80000'};
+  const tema={
+    pov:{src:'prov',lay:()=>L.geoJSON(D.province,{pane:'tema',style:f=>({color:'#8a7f6e',weight:1,fillOpacity:0.85,fillColor:pc[Math.min(4,Math.floor((f.properties.pov-20)/13))]}),onEachFeature:(f,l)=>l.bindTooltip(`<b>${esc(f.properties.nome)}</b><br>poveri: ${esc(f.properties.pov)}% della popolazione (2022)`,{sticky:true})}),
+      leg:'Quota di poveri sulla popolazione, 2022 (ZamStats, LCMS)',items:[[pc[0],'20–32%'],[pc[1],'33–45%'],[pc[2],'46–58%'],[pc[3],'59–71%'],[pc[4],'72% e oltre']]},
+    zes:{src:'prov',lay:()=>L.geoJSON(D.province,{pane:'tema',style:f=>{const v=f.properties.zes;return {color:'#8a7f6e',weight:1,fillOpacity:v==null?0.35:0.85,fillColor:v==null?'#bbb':pc[v>800?4:v>400?3:v>250?2:v>50?1:0]}},onEachFeature:(f,l)=>{const p=f.properties;l.bindTooltip(p.zes==null?`<b>${esc(p.nome)}</b><br>regione ZESCO non indicata nel rapporto ERB`:`<b>${esc(p.nome)}</b><br>${fmt(p.zes)} milioni di ore-cliente perse nel 2025<br>regioni ZESCO: ${esc(p.zreg)}`,{sticky:true})}}),
+      leg:'Ore-cliente perse nel 2025 (clienti staccati × ore), milioni. Le regioni ZESCO non coincidono con le province: confini approssimati.',items:[[pc[0],'meno di 50'],[pc[1],'50–250'],[pc[2],'250–400'],[pc[3],'400–800'],[pc[4],'oltre 800'],['#bbb','regione non indicata nel rapporto']]},
+    ipc1:{lay:()=>dist(0),o:0,leg:'Aprile–settembre 2026: 698.000 persone in fase 3 o peggiore.',items:[[ipcC[1],'1 · minima'],[ipcC[2],'2 · sotto stress'],[ipcC[3],'3 · crisi'],[ipcC[4],'4 · emergenza'],['#bbb','distretto non nel riepilogo']]},
+    ipc2:{lay:()=>dist(3),o:3,leg:'Previsione ottobre 2026–marzo 2027 (stagione magra): 1,25 milioni di persone in fase 3 o peggiore, 28 distretti in crisi.',items:[[ipcC[1],'1 · minima'],[ipcC[2],'2 · sotto stress'],[ipcC[3],'3 · crisi'],[ipcC[4],'4 · emergenza'],['#bbb','distretto non nel riepilogo']]}
+  };
+  function dist(o){return L.geoJSON(D.distretti,{pane:'tema',style:f=>{const v=f.properties.ipc;return {color:'#8a7f6e',weight:0.6,fillOpacity:v?0.85:0.35,fillColor:v?ipcC[v[o]]:'#bbb'}},onEachFeature:(f,l)=>{const p=f.properties,v=p.ipc;l.bindTooltip(v?`<b>${esc(p.nome)}</b> (${esc(p.prov)})<br>fase IPC ${v[o]}<br>${fmt(v[o+1])} persone in fase 3 o peggiore (${v[o+2]}%)`:`<b>${esc(p.nome)}</b><br>non presente nel riepilogo IPC`,{sticky:true})}})}
+  let temaL=null;
+  let temaK='';
+  $('tema').addEventListener('change',e=>{if(temaL)map.removeLayer(temaL);temaL=null;temaK=e.target.value;const t=tema[temaK];
+    $('leg').innerHTML=t?'<b style="color:var(--ink)">'+esc(t.leg)+'</b><br>'+t.items.map(([c,l])=>`<span style="display:inline-flex;align-items:center;gap:6px;margin:4px 10px 0 0"><span style="width:16px;height:12px;background:${c};border:1px solid #8a7f6e;display:inline-block"></span>${esc(l)}</span>`).join('')+'<br>Passa il mouse su un’area: il valore compare in alto a destra nella mappa.':'';
+    if(t){temaL=t.lay().addTo(map);}info.update(null);sync();});
+  const pip=(pt,ring)=>{let c=false;for(let i=0,j=ring.length-1;i<ring.length;j=i++){const [xi,yi]=ring[i],[xj,yj]=ring[j];if(((yi>pt[1])!==(yj>pt[1]))&&(pt[0]<(xj-xi)*(pt[1]-yi)/(yj-yi)+xi))c=!c;}return c;};
+  const inFeat=(pt,g)=>{const polys=g.type==='Polygon'?[g.coordinates]:g.coordinates;return polys.some(p=>pip(pt,p[0])&&!p.slice(1).some(h=>pip(pt,h)));};
+  const info=L.control({position:'topright'});
+  info.onAdd=()=>{const d=L.DomUtil.create('div');d.style.cssText='background:#fff;color:#15201E;padding:8px 10px;border-radius:4px;font-size:13px;line-height:1.4;max-width:240px;box-shadow:0 1px 4px rgba(0,0,0,.3);display:none';info.d=d;return d;};
+  info.update=h=>{if(!info.d)return;info.d.style.display=h?'block':'none';if(h)info.d.innerHTML=h;};
+  info.addTo(map);
+  map.on('mousemove',e=>{const t=tema[temaK];if(!t){return}const pt=[e.latlng.lng,e.latlng.lat];
+    if(t.src==='prov'){const f=D.province.features.find(f=>inFeat(pt,f.geometry));if(!f){info.update(null);return}const p=f.properties;
+      info.update(temaK==='pov'?`<b>${esc(p.nome)}</b><br>poveri: ${esc(p.pov)}% (2022)`:(p.zes==null?`<b>${esc(p.nome)}</b><br>regione ZESCO non indicata nel rapporto ERB`:`<b>${esc(p.nome)}</b><br>${fmt(p.zes)} milioni di ore-cliente perse nel 2025<br>regioni ZESCO: ${esc(p.zreg)}`));}
+    else{const f=D.distretti.features.find(f=>inFeat(pt,f.geometry));if(!f){info.update(null);return}const p=f.properties,v=p.ipc,o=t.o;
+      info.update(v?`<b>${esc(p.nome)}</b> (${esc(p.prov)})<br>fase IPC ${v[o]}<br>${fmt(v[o+1])} persone in fase 3 o peggiore (${v[o+2]}%)`:`<b>${esc(p.nome)}</b><br>non presente nel riepilogo IPC`);}});
+  map.on('mouseout',()=>info.update(null));
+  groups.prov=L.geoJSON(D.province,{style:{color:'#B9B0A0',weight:0.8,fill:false},onEachFeature:(f,l)=>l.bindTooltip('Provincia: '+esc(f.properties.nome),{sticky:true})});
+  groups.mt=L.geoJSON(D.mt,{renderer:R,style:{color:'#7B5EA7',weight:0.9,opacity:0.95},onEachFeature:(f,l)=>l.bindTooltip('Media tensione · '+esc(f.properties.kv)+' kV',{sticky:true})});
+  groups.at=L.geoJSON(D.at,{renderer:R,style:{color:INK,weight:2.2},onEachFeature:(f,l)=>l.bindTooltip('Alta tensione'+(f.properties.kv?' · '+esc(f.properties.kv)+' kV':' (tensione non indicata nel file)'),{sticky:true})});
+  const mk=(filter)=>{
+    const pic=L.layerGroup(),ins=L.layerGroup();
+    for(const [x,y,n,p,nr] of D.piccoli){
+      const near=nr>=0.5; if(filter!=='tutti'&&String(+near)!==filter)continue;
+      const m=L.circleMarker([y,x],{renderer:R,radius:Math.max(0.8,Math.min(3,Math.sqrt(p)/18))*zf(),stroke:false,fillColor:near?WA:CU,fillOpacity:0.22})
+       .bindTooltip(`Zona di circa 10 × 10 km<br>${fmt(n)} villaggi fino a 100 abitanti<br>circa ${fmt(p)} persone<br>${Math.round(nr*100)}% a meno di 1 km dalla rete`).addTo(pic);m.b=Math.max(0.8,Math.min(3,Math.sqrt(p)/18));
+    }
+    const sorted=[...D.ins].sort((a,b)=>a[2]-b[2]);
+    for(const [x,y,p,nr,d,nm] of sorted){
+      if(p>2e6)continue; if(filter!=='tutti'&&String(nr)!==filter)continue;
+      const m2=L.circleMarker([y,x],{renderer:R,radius:rad(p),color:'#fff',weight:p>10000?1:0,fillColor:nr?WA:CU,fillOpacity:0.85})
+       .bindTooltip(`${nm?'<b>'+esc(nm)+'</b>':'Insediamento senza nome nei dati'}<br>circa ${fmt(p<1000?Math.round(p/10)*10:Math.round(p/100)*100)} abitanti<br>${nr?'a meno di 1 km':'a '+esc(d)+' km'} dalla rete elettrica`).addTo(ins);m2.p=p;
+    }
+    return {pic,ins};
+  };
+  let cur=mk('tutti');
+  groups.cap=L.marker([-15.4067,28.2871],{icon:L.divIcon({className:'',html:'<div style="width:18px;height:18px;background:#1F5F80;border:2px solid #fff;box-shadow:0 0 0 1px #15201E"></div>',iconSize:[18,18]})})
+   .bindTooltip('<b>Lusaka</b>, capitale<br>circa 4 milioni di abitanti nell’area urbana (stima GHSL 2025)<br>a meno di 1 km dalla rete');
+  const stc={operating:['#15201E','#15201E','in funzione'],construction:['#C0392B','#C0392B','in costruzione'],'pre-construction':['#1F5F80','#1F5F80','in preparazione'],announced:['transparent','#C9A227','solo annunciata']};
+  const fonte={solare:'solare',idro:'idroelettrica',carbone:'a carbone',eolico:'eolica',altro:'a biomassa o olio combustibile'};
+  for(const k in stc){groups['c-'+k]=L.layerGroup();}
+  for(const [x,y,n,st,src,mw,yr] of D.centrali){
+    if(!stc[st])continue;const [f,e,lab]=stc[st];
+    L.circleMarker([y,x],{renderer:R,radius:4+Math.sqrt(mw)/4,color:e,weight:2,fillColor:f,fillOpacity:f==='transparent'?0:0.9})
+     .bindTooltip(`<b>${esc(n)}</b><br>centrale ${esc(fonte[src]||src)}, ${esc(lab)}<br>${fmt(mw)} MW${yr?' · anno '+esc(yr):''}`).addTo(groups['c-'+st]);
+  }
+  const mkI=(tipo)=>L.layerGroup(D.miniere.filter(m=>m[3]===tipo).map(([x,y,n,t,c,st,op,cap])=>{
+    const svg=t==='miniera'?'<svg width="16" height="16" viewBox="0 0 14 14"><path d="M7 1 L13 13 L1 13Z" fill="#6B4226" stroke="#fff" stroke-width="1.2"/></svg>':'<svg width="14" height="14" viewBox="0 0 14 14"><rect x="1.5" y="1.5" width="11" height="11" fill="#4A4A4A" stroke="#fff" stroke-width="1.2"/></svg>';
+    return L.marker([y,x],{icon:L.divIcon({className:'',html:svg,iconSize:[16,16],iconAnchor:[8,8]})}).bindTooltip(`<b>${esc(n)}</b><br>${t==='miniera'?'miniera o cava':'impianto industriale'} · ${esc(c)}<br>stato: ${esc(st)}${op?'<br>gestore: '+esc(op):''}${cap?'<br>capacità: '+esc(cap)+' all’anno':''}<br><span style="color:#5A6662">dati USGS, 2017</span>`);}));
+  groups.min=mkI('miniera');groups.ind=mkI('impianto');
+  groups.mg=L.layerGroup(D.minireti.map(([x,y,n,dist,kw,yr,conn,how])=>L.circleMarker([y,x],{renderer:R,radius:6,color:'#fff',weight:1.5,fillColor:'#2E9E4F',fillOpacity:1}).bindTooltip(`<b>Mini-rete ${esc(n)}</b><br>distretto di ${esc(dist)}<br>potenza: ${esc(kw)}${yr?'<br>in funzione dal '+esc(yr):''}${conn?'<br>'+fmt(conn)+' allacciamenti iniziali':''}<br><span style="color:#5A6662">posizione: ${esc(how)}</span>`)));
+  const ang=[-55,-90,-95,110,0,45,-100];
+  groups.est=L.layerGroup(D.estero.map(([x,y,n,st,det],i)=>{const c=st==='attivo'?'#F2C200':'#F07F13';const r=-ang[i];
+    const svg=`<svg width="20" height="20" viewBox="-13 -13 26 26" style="transform:rotate(${r}deg)"><rect x="-10" y="-7" width="20" height="5" fill="${c}" stroke="#15201E" stroke-width="1.5"/><rect x="-10" y="2" width="20" height="5" fill="${c}" stroke="#15201E" stroke-width="1.5"/></svg>`;
+    return L.marker([y,x],{icon:L.divIcon({className:'',html:svg,iconSize:[20,20],iconAnchor:[10,10]})}).bindTooltip(`<b>Collegamento con: ${esc(n)}</b><br>${esc(st)}${det?'<br>'+esc(det):''}`);}));
+  const main=['Ndola','Kitwe','Livingstone','Chipata','Kasama','Mongu','Solwezi','Mansa','Kabwe'];
+  groups.cit2=L.layerGroup(D.citta.filter(c=>c[0]!=='Lusaka'&&!main.includes(c[0])).map(([n,x,y])=>L.marker([y,x],{icon:L.divIcon({className:'',html:'<div style="width:5px;height:5px;background:#15201E;border-radius:50%"></div>',iconSize:[5,5]}),interactive:false}).bindTooltip(esc(n),{permanent:true,direction:'right',className:'lbl',offset:[4,0]})));
+  groups.cit=L.layerGroup(D.citta.filter(c=>main.includes(c[0])).map(([n,x,y])=>L.marker([y,x],{icon:L.divIcon({className:'',iconSize:[0,0]}),interactive:false}).bindTooltip(esc(n),{permanent:true,direction:'right',className:'lbl',offset:[6,0]})));
+  groups.citL=L.marker([-15.4067,28.2871],{icon:L.divIcon({className:'',iconSize:[0,0]}),interactive:false}).bindTooltip('Lusaka',{permanent:true,direction:'right',className:'lbl',offset:[12,0]});
+  const order=[['l-pae','pae'],['l-fiu','fiu'],['l-prov','prov'],['l-mt','mt'],['l-at','at'],['l-pic','pic'],['l-ins','ins'],['c-announced','c-announced'],['c-pre-construction','c-pre-construction'],['c-construction','c-construction'],['c-operating','c-operating'],['l-mg','mg'],['l-min','min'],['l-ind','ind'],['l-est','est'],['l-cap','cap'],['l-cit','cit']];
+  const layer=k=>k==='pic'?cur.pic:k==='ins'?cur.ins:groups[k];
+  const sync=()=>{for(const [id,k] of order){const l=layer(k);map.removeLayer(l);if($(id).checked)l.addTo(map);}
+    map.removeLayer(groups.cit2);if($('l-cit').checked&&map.getZoom()>=7.5)groups.cit2.addTo(map);
+    map.removeLayer(groups.citL);if($('l-cit').checked)groups.citL.addTo(map);};
+  for(const [id] of order)$(id).addEventListener('change',sync);
+  $('f-rete').addEventListener('change',e=>{map.removeLayer(cur.pic);map.removeLayer(cur.ins);cur=mk(e.target.value);sync();});
+  $('b-ins').addEventListener('click',()=>{const on=!($('l-ins').checked||$('l-pic').checked||$('l-cap').checked);for(const id of ['l-ins','l-pic','l-cap'])$(id).checked=on;$('b-ins').textContent=on?'Nascondi tutti gli insediamenti':'Mostra tutti gli insediamenti';sync();});
+  sync();
+  map.on('zoomend',()=>{sync();const f=zf();cur.pic.eachLayer(l=>l.setRadius(l.b*f));cur.ins.eachLayer(l=>l.setRadius(rad(l.p)));});
+}
+}
+</script>
+</body>
+</html>
