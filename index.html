@@ -40,10 +40,14 @@ select{font:inherit;font-size:16px;padding:6px;border-radius:4px;border:1px soli
 .lbl::before{display:none}
 .pae{font-size:12px;letter-spacing:1px;color:#8a7f6e;font-weight:600}
 #stato{color:var(--mut);font-size:13px}
+.lang{float:right;display:flex;border:1px solid var(--ink);border-radius:20px;overflow:hidden;margin:4px 0 8px 12px}
+.lang a{padding:8px 14px;min-height:40px;display:flex;align-items:center;font-size:15px;font-weight:600;color:var(--ink);text-decoration:none}
+.lang a[aria-current]{background:var(--ink);color:var(--bg)}
 </style>
 <header>
+<nav class="lang" aria-label="Lingua / Language"><a href="./" aria-current="page">Italiano</a><a href="en/">English</a></nav>
 <h1>Nelle città quasi tutti vivono accanto alla rete, nei villaggi sotto i 100 abitanti uno su sette</h1>
-<p>Passa il mouse su un elemento per leggerne i dati. Accendi e spegni i livelli dal pannello. <a href="en/" style="color:var(--wa)">English version</a> <span id="stato">Caricamento dei dati…</span></p>
+<p>Passa il mouse su un elemento per leggerne i dati. Accendi e spegni i livelli dal pannello. <span id="stato">Caricamento dei dati…</span></p>
 </header>
 <main>
 <div id="map" role="region" aria-label="Mappa interattiva dello Zambia"></div>
