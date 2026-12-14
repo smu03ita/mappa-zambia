@@ -16,8 +16,10 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-u
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 <script>/* #escludimi: non contare questo dispositivo; #includimi: torna a contarlo */
-try{if(location.hash==='#escludimi'){localStorage.setItem('umami.disabled','1');alert('Fatto: questo browser non verrà più contato nelle statistiche.');}
-else if(location.hash==='#includimi'){localStorage.removeItem('umami.disabled');alert('Questo browser verrà di nuovo contato.');}}catch(e){}</script>
+function umamiHash(){try{if(location.hash==='#escludimi'){localStorage.setItem('umami.disabled','1');alert('Fatto: questo browser è escluso dalle statistiche.');}
+else if(location.hash==='#includimi'){localStorage.removeItem('umami.disabled');alert('Questo browser verrà di nuovo contato.');}
+else if(location.hash==='#statistiche'){alert(localStorage.getItem('umami.disabled')?'Questo browser è escluso dalle statistiche.':'Questo browser viene contato.');}}catch(e){}}
+umamiHash();addEventListener('hashchange',umamiHash);</script>
 <script defer src="https://cloud.umami.is/script.js" data-website-id="3c1616e6-8d76-4347-9800-f254351faf97" data-domains="smu03ita.github.io"></script>
 </head>
 <body>
